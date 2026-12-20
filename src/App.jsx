@@ -11,6 +11,15 @@ import { fetchRemoteEvents } from './services/eventsApi.js'
 
 const SKELETON_COUNT = 6
 
+function readStoredBookmarks() {
+  try {
+    const stored = localStorage.getItem('campus-event-explorer-bookmarks')
+    return stored ? JSON.parse(stored) : []
+  } catch {
+    return []
+  }
+}
+
 // React State Update Loop:
 // (1) User Input -> (2) Event Handler -> (3) State Update -> (4) Re-render
 function App() {
@@ -24,7 +33,7 @@ function App() {
   // Interactive UI state for filtering and bookmarks
   const [search, setSearch] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All')
-  const [bookmarkedIds, setBookmarkedIds] = useState([])
+  const [bookmarkedIds, setBookmarkedIds] = useState(() => readStoredBookmarks())
 
   // Triggers the Request–Response Lifecycle (see src/services/eventsApi.js)
   // whenever the user switches to "Live API" or clicks "Retry".
@@ -91,6 +100,17 @@ function App() {
         : [...prevIds, eventId],
     )
   }
+
+  // Persist bookmarks to localStorage whenever the list changes.
+  // localStorage.getItem returns null if the key is missing, so the effect
+  // body checks for null before JSON.parse to avoid a "null" cast error.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    localStorage.setItem(
+      'campus-event-explorer-bookmarks',
+      JSON.stringify(bookmarkedIds),
+    )
+  }, [bookmarkedIds])
 
   // (2) Event Handler -> (3) State Update (resets both filters together)
   function handleResetFilters() {
